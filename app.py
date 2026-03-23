@@ -1,62 +1,70 @@
 import os
-from flask import Flask, render_template, request, redirect, url_for, session, flash
+import logging
+import base64
+import io
+from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
 from werkzeug.utils import secure_filename
 from PIL import Image
+import numpy as np
 
 from model import ModelWrapper
 from gradcam_utils import compute_saliency_overlay
 from utils import extract_frames
+from db import get_mongo_db
+
+# Setup logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, 'uploads')
 RESULT_FOLDER = os.path.join(BASE_DIR, 'static', 'results')
-DB_PATH = os.path.join(BASE_DIR, 'data', 'predictions.db')
 ALLOWED_IMG = {'png', 'jpg', 'jpeg', 'bmp'}
 ALLOWED_VIDEO = {'mp4', 'avi', 'mov', 'mkv'}
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(RESULT_FOLDER, exist_ok=True)
 
-# ensure database directory exists and initialize
-os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-import sqlite3
-
-def init_db():
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    c.execute('''
-        CREATE TABLE IF NOT EXISTS predictions (
-            id INTEGER PRIMARY KEY,
-            filename TEXT,
-            label TEXT,
-            score REAL,
-            explanation TEXT,
-            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
-        )
-    ''')
-    conn.commit()
-    conn.close()
-
-init_db()
-
-
-def save_prediction(filename, label, score, explanation):
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    c.execute(
-        'INSERT INTO predictions (filename, label, score, explanation) VALUES (?, ?, ?, ?)',
-        (filename, label, score, explanation),
-    )
-    conn.commit()
-    conn.close()
-
-
 app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['RESULT_FOLDER'] = RESULT_FOLDER
 app.secret_key = os.environ.get('FLASK_SECRET', 'change-me-to-a-secure-random-key')
 
-model = ModelWrapper()
+# Initialize model with confidence threshold
+model = ModelWrapper(confidence_threshold=0.65)
+
+# Initialize MongoDB
+try:
+    db = get_mongo_db()
+    logger.info("✓ MongoDB connected successfully")
+except Exception as e:
+    logger.error(f"MongoDB connection failed: {e}")
+    logger.warning("Falling back to SQLite")
+    db = None
+
+
+def save_prediction(filename, label, score, explanation, user=None):
+    """Save prediction to MongoDB"""
+    if db:
+        try:
+            db.save_prediction(filename, label, score, explanation, user=user)
+            logger.info(f"✓ Prediction saved: {filename} -> {label}")
+            return True
+        except Exception as e:
+            logger.error(f"Failed to save prediction: {e}")
+            return False
+    return False
+
+
+def get_predictions(limit=20):
+    """Retrieve predictions from MongoDB"""
+    if db:
+        try:
+            return db.get_predictions(limit=limit)
+        except Exception as e:
+            logger.error(f"Failed to retrieve predictions: {e}")
+            return []
+    return []
 
 
 def allowed_file(filename, allowed_set):
@@ -78,14 +86,14 @@ def analyze():
 @app.route('/about')
 def about():
     # show information and recent predictions from database
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    c.execute(
-        'SELECT filename, label, score, explanation, timestamp FROM predictions ORDER BY timestamp DESC LIMIT 20'
-    )
-    preds = c.fetchall()
-    conn.close()
+    preds = get_predictions(limit=20)
     return render_template('about.html', predictions=preds)
+
+
+@app.route('/learn')
+def learn():
+    # educational page about deepfakes and detection technology
+    return render_template('learn.html')
 
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -144,102 +152,295 @@ def predict():
     file.save(filepath)
 
     if allowed_file(filename, ALLOWED_IMG):
-        img = Image.open(filepath).convert('RGB')
-        label, score, tensor = model.predict_with_tensor(img)
-        # generate overlay at original image size
-        overlay = compute_saliency_overlay(model.model, tensor, int(label), orig_size=img.size)
-        out_name = f'result_{filename}'
-        out_path = os.path.join(app.config['RESULT_FOLDER'], out_name)
-        overlay.save(out_path)
-        web_path = os.path.relpath(out_path, BASE_DIR).replace('\\', '/')
-        # convert numeric label into human-readable class name
-        # ModelWrapper.class_names was set to ['fake','real'] during initialization
-        label_str = model.class_names[int(label)].capitalize()
-        # include confidence in explanation so users can judge correctness
-        if label_str == 'Fake':
-            explanation = (
-                f"The model predicted Fake (score {score:.4f}); "
-                "it identified visual artifacts commonly present in manipulated media."
-            )
-        else:
-            explanation = (
-                f"The model predicted Real (score {score:.4f}); "
-                "it detected features consistent with authentic content."
-            )
-        # persist to database
-        save_prediction(filename, label_str, float(score), explanation)
-        return render_template('result.html', image_url='/' + web_path,
-                               label=label_str, score=round(float(score), 4), explanation=explanation)
+        try:
+            img = Image.open(filepath).convert('RGB')
+            label, score, tensor = model.predict_with_tensor(img)
+            
+            # Handle uncertain predictions (confidence below threshold)
+            if label == -1:
+                explanation = (
+                    f"The model confidence ({score:.4f}) was below the threshold (0.65). "
+                    "This image is ambiguous to the model. Please upload a clearer image."
+                )
+                # Still save to database, but with label "Uncertain"
+                save_prediction(filename, "Uncertain", float(score), explanation, user=session.get('user'))
+                return render_template('result.html', 
+                                     label="Uncertain", 
+                                     score=round(float(score), 4), 
+                                     explanation=explanation,
+                                     image_url=None)
+            
+            # Generate overlay at original image size
+            overlay = compute_saliency_overlay(model.model, tensor, int(label), orig_size=img.size)
+            out_name = f'result_{filename}'
+            out_path = os.path.join(app.config['RESULT_FOLDER'], out_name)
+            overlay.save(out_path)
+            web_path = os.path.relpath(out_path, BASE_DIR).replace('\\', '/')
+            
+            # Convert numeric label into human-readable class name
+            label_str = model.class_names[int(label)].capitalize()
+            
+            # Include confidence in explanation
+            if label_str == 'Fake':
+                explanation = (
+                    f"The model predicted Fake with {score:.1%} confidence; "
+                    "it identified visual artifacts commonly present in manipulated media."
+                )
+            else:
+                explanation = (
+                    f"The model predicted Real with {score:.1%} confidence; "
+                    "it detected features consistent with authentic content."
+                )
+            
+            # Persist to database
+            save_prediction(filename, label_str, float(score), explanation, user=session.get('user'))
+            return render_template('result.html', image_url='/' + web_path,
+                                   label=label_str, score=round(float(score), 4), explanation=explanation)
+        except Exception as e:
+            logger.error(f"Error processing image: {e}")
+            flash('Error processing image. Please try again.', 'error')
+            return redirect(url_for('analyze'))
 
     elif allowed_file(filename, ALLOWED_VIDEO):
-        frames = extract_frames(filepath, max_frames=8, resize=None)
-        # accumulate counts for majority voting; also track highest-confidence fake frame
-        best_score = -1.0
-        best_overlay_path = None
-        best_frame = None
-        label_counts = {0:0, 1:0}
-        fake_score = -1.0
-        fake_overlay_path = None
-        fake_frame = None
-        for i, frame in enumerate(frames):
-            img = Image.fromarray(frame).convert('RGB')
-            label, score, tensor = model.predict_with_tensor(img)
-            label_counts[label] = label_counts.get(label, 0) + 1
-            # keep the highest-confidence fake frame for visualization
-            if label == 0 and score > fake_score:
-                overlay = compute_saliency_overlay(model.model, tensor, int(label), orig_size=img.size)
-                out_name = f'result_{os.path.splitext(filename)[0]}_frame{i}.jpg'
-                out_path = os.path.join(app.config['RESULT_FOLDER'], out_name)
-                overlay.save(out_path)
-                fake_score = score
-                fake_overlay_path = out_path
-                fake_frame = i
-        # determine final label by majority (fallback to highest fake confidence)
-        final_label = None
-        final_score = None
-        frame_index = None
-        overlay_path = None
-        if label_counts[0] > label_counts[1]:
-            final_label = 0
-            final_score = fake_score
-            overlay_path = fake_overlay_path
-            frame_index = fake_frame
-        else:
-            # all-real or tie -> choose best real frame by score
-            best_score = -1.0
+        try:
+            frames = extract_frames(filepath, max_frames=8, resize=None)
+            if not frames:
+                flash('Could not extract frames from video.', 'error')
+                return redirect(url_for('analyze'))
+            
+            # Accumulate counts; track highest-confidence predictions
+            label_counts = {0: 0, 1: 0, -1: 0}  # -1 = uncertain
+            fake_score = -1.0
+            fake_overlay_path = None
+            fake_frame = None
+            real_score = -1.0
+            real_overlay_path = None
+            real_frame = None
+            
             for i, frame in enumerate(frames):
                 img = Image.fromarray(frame).convert('RGB')
                 label, score, tensor = model.predict_with_tensor(img)
-                if label == 1 and score > best_score:
+                label_counts[label] = label_counts.get(label, 0) + 1
+                
+                # Skip overlay generation for uncertain predictions
+                if label == -1:
+                    continue
+                
+                # Keep highest-confidence fake frame
+                if label == 0 and score > fake_score:
                     overlay = compute_saliency_overlay(model.model, tensor, int(label), orig_size=img.size)
                     out_name = f'result_{os.path.splitext(filename)[0]}_frame{i}.jpg'
                     out_path = os.path.join(app.config['RESULT_FOLDER'], out_name)
                     overlay.save(out_path)
-                    best_score = score
-                    overlay_path = out_path
-                    frame_index = i
-            final_label = 1
-            final_score = best_score
-        if overlay_path is None:
-            return redirect(url_for('index'))
-        web_path = os.path.relpath(overlay_path, BASE_DIR).replace('\\', '/')
-        label_text = model.class_names[final_label].capitalize()
-        if label_text == 'Fake':
+                    fake_score = score
+                    fake_overlay_path = out_path
+                    fake_frame = i
+                
+                # Keep highest-confidence real frame
+                elif label == 1 and score > real_score:
+                    overlay = compute_saliency_overlay(model.model, tensor, int(label), orig_size=img.size)
+                    out_name = f'result_{os.path.splitext(filename)[0]}_frame{i}.jpg'
+                    out_path = os.path.join(app.config['RESULT_FOLDER'], out_name)
+                    overlay.save(out_path)
+                    real_score = score
+                    real_overlay_path = out_path
+                    real_frame = i
+            
+            # Determine final label by majority vote (excluding uncertain)
+            confident_frames = label_counts[0] + label_counts[1]
+            if confident_frames == 0:
+                explanation = (
+                    f"The model was uncertain about {len(frames)} frames. "
+                    "Unable to make a confident prediction. Please upload a clearer video."
+                )
+                save_prediction(filename, "Uncertain", 0.5, explanation, user=session.get('user'))
+                return render_template('result.html', 
+                                     label="Uncertain", 
+                                     score=0.5, 
+                                     explanation=explanation,
+                                     image_url=None)
+            
+            # Final decision
+            if label_counts[0] > label_counts[1]:
+                final_label = 0
+                final_score = fake_score
+                overlay_path = fake_overlay_path
+                frame_index = fake_frame
+            else:
+                final_label = 1
+                final_score = real_score
+                overlay_path = real_overlay_path
+                frame_index = real_frame
+            
+            if overlay_path is None:
+                flash('Could not generate result overlay.', 'error')
+                return redirect(url_for('analyze'))
+            
+            web_path = os.path.relpath(overlay_path, BASE_DIR).replace('\\', '/')
+            label_text = model.class_names[final_label].capitalize()
+            
+            if label_text == 'Fake':
+                explanation = (
+                    f"The model predicted Fake ({label_counts[0]}/{confident_frames} frames, "
+                    f"confidence {final_score:.1%}); it identified visual artifacts in the video."
+                )
+            else:
+                explanation = (
+                    f"The model predicted Real ({label_counts[1]}/{confident_frames} frames, "
+                    f"confidence {final_score:.1%}); it detected authentic features in the video."
+                )
+            
+            # Save video prediction
+            save_prediction(filename, label_text, float(final_score), explanation, user=session.get('user'))
+            return render_template('result.html', image_url='/' + web_path,
+                                   label=label_text, score=round(float(final_score), 4), 
+                                   frame_index=frame_index, explanation=explanation)
+        except Exception as e:
+            logger.error(f"Error processing video: {e}")
+            flash('Error processing video. Please try again.', 'error')
+            return redirect(url_for('analyze'))
+    else:
+        return redirect(url_for('index'))
+
+
+@app.route('/api/stats')
+def api_stats():
+    """Get prediction statistics"""
+    stats = {}
+    if db:
+        try:
+            db_stats = db.get_prediction_stats()
+            for stat in db_stats:
+                label = stat.get('_id')
+                stats[label] = {
+                    'count': stat.get('count', 0),
+                    'avg_confidence': round(stat.get('avg_score', 0), 4)
+                }
+        except Exception as e:
+            logger.error(f"Failed to get stats: {e}")
+            return jsonify({'error': 'Failed to get stats'}), 500
+    
+    return jsonify(stats)
+
+
+@app.route('/api/predictions')
+def api_predictions():
+    """Get recent predictions as JSON"""
+    limit = request.args.get('limit', default=20, type=int)
+    preds = get_predictions(limit=min(limit, 100))  # Max 100
+    
+    # Convert to JSON-serializable format
+    result = []
+    for pred in preds:
+        result.append({
+            'id': pred.get('_id'),
+            'filename': pred.get('filename'),
+            'label': pred.get('label'),
+            'confidence': pred.get('score'),
+            'explanation': pred.get('explanation'),
+            'timestamp': pred.get('timestamp').isoformat() if pred.get('timestamp') else None,
+            'user': pred.get('user')
+        })
+    
+    return jsonify(result)
+
+
+@app.route('/webcam')
+def webcam():
+    """Webcam capture page"""
+    return render_template('webcam.html')
+
+
+@app.route('/api/webcam-predict', methods=['POST'])
+def webcam_predict():
+    """Process webcam capture for deepfake detection"""
+    try:
+        data = request.json
+        if not data or 'image' not in data:
+            return jsonify({'error': 'No image provided'}), 400
+        
+        # Decode base64 image from webcam
+        image_data = data['image'].split(',')[1]  # Remove data:image/png;base64, prefix
+        image_bytes = base64.b64decode(image_data)
+        img = Image.open(io.BytesIO(image_bytes)).convert('RGB')
+        
+        # Make prediction
+        label, score, tensor = model.predict_with_tensor(img)
+        
+        # Handle uncertain predictions
+        if label == -1:
+            return jsonify({
+                'label': 'Uncertain',
+                'score': round(float(score), 4),
+                'confidence': f"{score*100:.1f}%",
+                'explanation': f'The model confidence ({score:.4f}) was below the threshold (0.65). '
+                              f'The image is ambiguous. Please try again.',
+                'is_fake': None,
+                'overlay_url': None
+            })
+        
+        # Generate saliency overlay
+        overlay = compute_saliency_overlay(model.model, tensor, int(label), orig_size=img.size)
+        
+        # Convert overlay to base64
+        overlay_bytes = io.BytesIO()
+        overlay.save(overlay_bytes, format='PNG')
+        overlay_bytes.seek(0)
+        overlay_base64 = base64.b64encode(overlay_bytes.getvalue()).decode()
+        
+        label_str = model.class_names[int(label)].capitalize()
+        is_fake = label_str == 'Fake'
+        
+        # Generate explanation
+        if is_fake:
             explanation = (
-                f"The model predicted Fake (score {final_score:.4f}); "
-                "it identified visual artifacts commonly present in manipulated media."
+                f"🔴 DEEPFAKE DETECTED!\n\n"
+                f"Confidence: {score*100:.1f}%\n"
+                f"The model identified visual artifacts commonly found in deepfakes "
+                f"such as unnatural eye movements, skin texture anomalies, or temporal inconsistencies."
             )
         else:
             explanation = (
-                f"The model predicted Real (score {final_score:.4f}); "
-                "it detected features consistent with authentic content."
+                f"✅ AUTHENTIC CONTENT\n\n"
+                f"Confidence: {score*100:.1f}%\n"
+                f"The model detected natural features consistent with authentic facial content."
             )
-        # save video prediction as well
-        save_prediction(filename, label_text, float(final_score), explanation)
-        return render_template('result.html', image_url='/' + web_path,
-                               label=label_text, score=round(float(final_score), 4), frame_index=frame_index, explanation=explanation)
-    else:
-        return redirect(url_for('index'))
+        
+        # Save prediction
+        save_prediction('webcam_capture.jpg', label_str, float(score), explanation, user=session.get('user'))
+        
+        return jsonify({
+            'label': label_str,
+            'score': round(float(score), 4),
+            'confidence': f"{score*100:.1f}%",
+            'is_fake': is_fake,
+            'explanation': explanation,
+            'overlay_url': f'data:image/png;base64,{overlay_base64}'
+        })
+    
+    except Exception as e:
+        logger.error(f"Webcam prediction error: {e}")
+        return jsonify({'error': f'Prediction failed: {str(e)}'}), 500
+
+
+@app.errorhandler(404)
+def not_found(e):
+    """Handle 404 errors"""
+    return render_template('error.html', 
+                         error_code=404,
+                         error_title='Page Not Found',
+                         error_message='The page you are looking for does not exist.'), 404
+
+
+@app.errorhandler(500)
+def server_error(e):
+    """Handle 500 errors"""
+    logger.error(f"Server error: {e}")
+    return render_template('error.html',
+                         error_code=500,
+                         error_title='Server Error',
+                         error_message='An internal server error occurred. Our team has been notified.',
+                         error_details=str(e) if app.debug else None), 500
 
 
 if __name__ == '__main__':

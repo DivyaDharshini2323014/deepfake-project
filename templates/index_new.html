@@ -1,0 +1,259 @@
+{% extends 'layout.html' %}
+
+{% block title %}{{ super() }} - AI Deepfake Detection{% endblock %}
+
+{% block content %}
+<style>
+  .hero {
+    background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+    backdrop-filter: blur(10px);
+    border-radius: 1.5rem;
+    padding: 4rem 2rem;
+    text-align: center;
+    color: white;
+    margin-bottom: 3rem;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+
+  .hero h1 {
+    font-size: 3.5rem;
+    font-weight: 800;
+    margin-bottom: 1rem;
+    line-height: 1.1;
+  }
+
+  .hero p {
+    font-size: 1.25rem;
+    margin-bottom: 2rem;
+    opacity: 0.95;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .hero-buttons {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 0.9rem 2rem;
+    border-radius: 0.5rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .btn-primary {
+    background: white;
+    color: #6366f1;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  }
+
+  .btn-secondary {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    border: 2px solid white;
+  }
+
+  .btn-secondary:hover {
+    background: rgba(255,255,255,0.3);
+  }
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+    margin: 3rem 0;
+  }
+
+  .feature-card {
+    background: white;
+    border-radius: 1rem;
+    padding: 2rem;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+  }
+
+  .feature-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+  }
+
+  .feature-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    color: #6366f1;
+  }
+
+  .feature-card h3 {
+    font-size: 1.5rem;
+    margin-bottom: 0.75rem;
+    color: #1f2937;
+  }
+
+  .feature-card p {
+    color: #6b7280;
+    line-height: 1.6;
+  }
+
+  .how-it-works {
+    background: white;
+    border-radius: 1.5rem;
+    padding: 3rem;
+    margin: 3rem 0;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+
+  .how-it-works h2 {
+    font-size: 2.5rem;
+    margin-bottom: 2rem;
+    text-align: center;
+    color: #1f2937;
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 2rem;
+  }
+
+  .step {
+    text-align: center;
+  }
+
+  .step-number {
+    width: 3.5rem;
+    height: 3.5rem;
+    background: #6366f1;
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0 auto 1rem;
+  }
+
+  .step h3 {
+    font-size: 1.25rem;
+    margin-bottom: 0.5rem;
+    color: #1f2937;
+  }
+
+  .step p {
+    color: #6b7280;
+  }
+
+  @media (max-width: 768px) {
+    .hero h1 {
+      font-size: 2rem;
+    }
+
+    .hero p {
+      font-size: 1rem;
+    }
+
+    .how-it-works {
+      padding: 1.5rem;
+    }
+
+    .how-it-works h2 {
+      font-size: 1.75rem;
+    }
+  }
+</style>
+
+<div class="hero">
+  <h1>🛡️ Detect Deepfakes with AI</h1>
+  <p>Harness the power of Vision Transformer (ViT) to identify manipulated media with exceptional accuracy</p>
+  <div class="hero-buttons">
+    <a href="/analyze" class="btn btn-primary">
+      <i class="fas fa-upload"></i> Upload Media
+    </a>
+    <a href="/webcam" class="btn btn-primary">
+      <i class="fas fa-video"></i> Use Webcam
+    </a>
+  </div>
+</div>
+
+<div class="features">
+  <div class="feature-card">
+    <div class="feature-icon"><i class="fas fa-brain"></i></div>
+    <h3>Advanced AI</h3>
+    <p>Powered by Vision Transformer technology trained on thousands of real and synthetic faces</p>
+  </div>
+
+  <div class="feature-card">
+    <div class="feature-icon"><i class="fas fa-video"></i></div>
+    <h3>Multi-Format Support</h3>
+    <p>Analyze images, videos, and webcam streams. Real-time processing for instant results</p>
+  </div>
+
+  <div class="feature-card">
+    <div class="feature-icon"><i class="fas fa-chart-line"></i></div>
+    <h3>Explainable Results</h3>
+    <p>Get confidence scores and visual saliency maps showing which areas influenced the decision</p>
+  </div>
+
+  <div class="feature-card">
+    <div class="feature-icon"><i class="fas fa-lock"></i></div>
+    <h3>Privacy First</h3>
+    <p>Your media is processed securely. No storage of webcam feeds or personal data</p>
+  </div>
+
+  <div class="feature-card">
+    <div class="feature-icon"><i class="fas fa-mobile-alt"></i></div>
+    <h3>Responsive Design</h3>
+    <p>Works on desktop, tablet, and mobile devices for convenient detection anywhere</p>
+  </div>
+
+  <div class="feature-card">
+    <div class="feature-icon"><i class="fas fa-database"></i></div>
+    <h3>Track History</h3>
+    <p>Log in to save and review your analysis history with scores and explanations</p>
+  </div>
+</div>
+
+<div class="how-it-works">
+  <h2>How It Works</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-number">1</div>
+      <h3>Upload or Capture</h3>
+      <p>Choose an image, video, or use your webcam</p>
+    </div>
+    <div class="step">
+      <div class="step-number">2</div>
+      <h3>AI Analysis</h3>
+      <p>Vision Transformer analyzes facial features and artifacts</p>
+    </div>
+    <div class="step">
+      <div class="step-number">3</div>
+      <h3>Get Results</h3>
+      <p>Instant results with confidence scores and visual explanations</p>
+    </div>
+    <div class="step">
+      <div class="step-number">4</div>
+      <h3>Take Action</h3>
+      <p>Use insights to combat misinformation and verify authenticity</p>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

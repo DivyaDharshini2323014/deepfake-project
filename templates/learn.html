@@ -1,0 +1,423 @@
+{% extends 'layout.html' %}
+
+{% block title %}Learn About Deepfakes - DeepfakeDetect{% endblock %}
+
+{% block content %}
+<style>
+  .learn-wrapper {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 3rem 1rem;
+  }
+
+  .learn-header {
+    text-align: center;
+    margin-bottom: 4rem;
+  }
+
+  .learn-header h1 {
+    font-size: 2.5rem;
+    background: linear-gradient(135deg, #818cf8 0%, #06b6d4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 1rem;
+  }
+
+  .learn-header p {
+    color: #a0a9c9;
+    font-size: 1.1rem;
+    max-width: 700px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  .section-container {
+    display: grid;
+    gap: 2rem;
+    margin-bottom: 4rem;
+  }
+
+  .learn-section {
+    background: linear-gradient(135deg, rgba(26, 38, 82, 0.8) 0%, rgba(32, 46, 94, 0.7) 100%);
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    border-radius: 16px;
+    padding: 2rem;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+  }
+
+  .learn-section:hover {
+    border-color: rgba(99, 102, 241, 0.4);
+    box-shadow: 0 8px 32px rgba(99, 102, 241, 0.15);
+  }
+
+  .section-title {
+    font-size: 1.5rem;
+    background: linear-gradient(135deg, #818cf8 0%, #06b6d4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .section-title i {
+    background: linear-gradient(135deg, #818cf8 0%, #06b6d4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .section-content {
+    color: #c0c9d6;
+    line-height: 1.8;
+    font-size: 1rem;
+  }
+
+  .section-content p {
+    margin-bottom: 1rem;
+  }
+
+  .section-content ul,
+  .section-content ol {
+    margin-left: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .section-content li {
+    margin-bottom: 0.5rem;
+  }
+
+  .highlight-box {
+    background: rgba(99, 102, 241, 0.1);
+    border-left: 4px solid #818cf8;
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin: 1.5rem 0;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin: 2rem 0;
+  }
+
+  .stat-card {
+    background: rgba(99, 102, 241, 0.05);
+    border: 1px solid rgba(99, 102, 241, 0.15);
+    padding: 1.5rem;
+    border-radius: 12px;
+    text-align: center;
+  }
+
+  .stat-number {
+    font-size: 2rem;
+    background: linear-gradient(135deg, #818cf8 0%, #06b6d4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .stat-label {
+    color: #8892b0;
+    font-size: 0.9rem;
+  }
+
+  .tech-flow {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    margin: 2rem 0;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .flow-step {
+    flex: 1;
+    min-width: 150px;
+    text-align: center;
+    background: rgba(99, 102, 241, 0.05);
+    padding: 1rem;
+    border-radius: 8px;
+  }
+
+  .flow-step-number {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #818cf8 0%, #06b6d4 100%);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 0.5rem;
+    font-weight: 700;
+  }
+
+  .flow-step-text {
+    color: #c0c9d6;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .arrow {
+    color: #818cf8;
+    font-size: 1.5rem;
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    .learn-wrapper {
+      padding: 1.5rem;
+    }
+
+    .learn-header h1 {
+      font-size: 1.8rem;
+    }
+
+    .section-title {
+      font-size: 1.2rem;
+    }
+
+    .arrow {
+      display: block;
+      transform: rotate(90deg);
+      margin: 1rem 0;
+    }
+
+    .tech-flow {
+      flex-direction: column;
+    }
+  }
+</style>
+
+<div class="learn-wrapper">
+  <div class="learn-header">
+    <h1>🎓 Understanding Deepfakes & Detection</h1>
+    <p>Learn how artificial intelligence helps detect manipulated media and protects against misinformation</p>
+  </div>
+
+  <div class="section-container">
+    <!-- What are Deepfakes? -->
+    <div class="learn-section">
+      <h2 class="section-title">
+        <i class="fas fa-mask"></i> What are Deepfakes?
+      </h2>
+      <div class="section-content">
+        <p>Deepfakes are synthetic media where a person in an existing image or video has been replaced with someone else's likeness using deep learning technology. The term is a combination of "deep learning" and "fake."</p>
+        
+        <p><strong>Common methods include:</strong></p>
+        <ul>
+          <li><strong>Face Swapping:</strong> Replacing one person's face with another in video/image</li>
+          <li><strong>Face Reenactment:</strong> Manipulating facial expressions and movements</li>
+          <li><strong>Voice Synthesis:</strong> Creating artificial speech that mimics someone's voice</li>
+          <li><strong>Lip Syncing:</strong> Altering mouth movements to match different audio</li>
+        </ul>
+
+        <div class="highlight-box">
+          ⚠️ <strong>Why it matters:</strong> Deepfakes can spread misinformation, damage reputations, influence elections, and create non-consensual intimate content.
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-number">96%</div>
+            <div class="stat-label">Of deepfakes are videos</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number">14%</div>
+            <div class="stat-label">Reported in 2023</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number">2.3M</div>
+            <div class="stat-label">Deepfakes online</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- How Detection Works -->
+    <div class="learn-section">
+      <h2 class="section-title">
+        <i class="fas fa-brain"></i> How Deepfake Detection Works
+      </h2>
+      <div class="section-content">
+        <p>Our detection system uses advanced artificial intelligence to identify tell-tale signs of deepfakes that are invisible to the human eye.</p>
+
+        <div class="tech-flow">
+          <div class="flow-step">
+            <div class="flow-step-number">1</div>
+            <div class="flow-step-text">Input Media</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-step-number">2</div>
+            <div class="flow-step-text">Preprocessing</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-step-number">3</div>
+            <div class="flow-step-text">Neural Network</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-step-number">4</div>
+            <div class="flow-step-text">Analysis</div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-step-number">5</div>
+            <div class="flow-step-text">Result</div>
+          </div>
+        </div>
+
+        <p><strong>Detection indicators our system looks for:</strong></p>
+        <ul>
+          <li><strong>Facial Features:</strong> Unnatural blinking patterns, inconsistent eye movements</li>
+          <li><strong>Lighting Artifacts:</strong> Mismatched shadows and lighting conditions</li>
+          <li><strong>Texture Anomalies:</strong> Irregular skin texture, makeup blending issues</li>
+          <li><strong>Frequency Analysis:</strong> Unusual patterns in digital frequency domain</li>
+          <li><strong>Temporal Inconsistencies:</strong> Frame-to-frame inconsistencies in videos</li>
+          <li><strong>Deep Learning Markers:</strong> Artifacts from GAN (Generative Adversarial Network) creation</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Our Technology -->
+    <div class="learn-section">
+      <h2 class="section-title">
+        <i class="fas fa-microchip"></i> Our Detection Technology
+      </h2>
+      <div class="section-content">
+        <p><strong>Vision Transformer (ViT) Model:</strong></p>
+        <p>Our system uses a state-of-the-art Vision Transformer architecture trained on diverse deepfake datasets. This model excels at identifying subtle manipulations across different categories:</p>
+        
+        <ul>
+          <li><strong>Face Manipulations:</strong> Detects AI-generated faces and facial modifications</li>
+          <li><strong>Expression Changes:</strong> Identifies unnatural facial expression alterations</li>
+          <li><strong>Splicing Artifacts:</strong> Spots areas where content has been merged or composited</li>
+          <li><strong>Generic Fakes:</strong> Catches AI-generated content and artwork</li>
+        </ul>
+
+        <div class="highlight-box">
+          🎯 <strong>Accuracy:</strong> Our model achieves high precision detection rates through continuous learning and updates from new deepfake methods.
+        </div>
+
+        <p><strong>Key Features:</strong></p>
+        <ul>
+          <li>Processes images, videos, and real-time webcam feeds</li>
+          <li>Generates saliency maps showing detection focus areas</li>
+          <li>Provides confidence scores for transparency</li>
+          <li>Handles various image formats and video codecs</li>
+          <li>Processes up to 500MB video files with frame analysis</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Limitations & Best Practices -->
+    <div class="learn-section">
+      <h2 class="section-title">
+        <i class="fas fa-info-circle"></i> Limitations & Best Practices
+      </h2>
+      <div class="section-content">
+        <p><strong>AI Limitations:</strong></p>
+        <ul>
+          <li>Continuously evolving deepfake techniques may evade detection</li>
+          <li>Very high-quality deepfakes are harder to distinguish</li>
+          <li>Low-resolution media may be less accurately analyzed</li>
+          <li>False positives/negatives possible on edge cases</li>
+        </ul>
+
+        <p><strong>Best Practices:</strong></p>
+        <ul>
+          <li>Use this tool as ONE of MANY verification methods</li>
+          <li>Verify suspicious content from multiple sources</li>
+          <li>Check publication context and date</li>
+          <li>Look for independent fact-checking sources</li>
+          <li>Consult experts for critical decisions</li>
+          <li>Enable media literacy and critical thinking</li>
+        </ul>
+
+        <div class="highlight-box">
+          ⚠️ <strong>Disclaimer:</strong> This tool is for informational purposes. Always verify critical information using multiple authoritative sources before making important decisions.
+        </div>
+      </div>
+    </div>
+
+    <!-- How to Use -->
+    <div class="learn-section">
+      <h2 class="section-title">
+        <i class="fas fa-question-circle"></i> How to Use This Tool
+      </h2>
+      <div class="section-content">
+        <p><strong>Step-by-step guide:</strong></p>
+        <ol>
+          <li><strong>Upload Media:</strong> Go to "Analyze" and upload an image, video, or use your webcam</li>
+          <li><strong>Processing:</strong> Wait for the AI to analyze the media</li>
+          <li><strong>View Results:</strong> Check the classification (Fake/Real/Uncertain) and confidence score</li>
+          <li><strong>Study Analysis:</strong> Review the saliency map showing detection focus areas</li>
+          <li><strong>Verify Externally:</strong> Cross-reference findings with other sources</li>
+        </ol>
+
+        <p><strong>Supported formats:</strong></p>
+        <ul>
+          <li><strong>Images:</strong> PNG, JPG, JPEG, BMP (max 50MB)</li>
+          <li><strong>Videos:</strong> MP4, AVI, MOV, MKV (max 500MB)</li>
+          <li><strong>Webcam:</strong> Real-time capture and analysis</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Resources -->
+    <div class="learn-section">
+      <h2 class="section-title">
+        <i class="fas fa-book"></i> Additional Resources
+      </h2>
+      <div class="section-content">
+        <p><strong>Learn More About Deepfakes:</strong></p>
+        <ul>
+          <li>Stanford Internet Observatory - Deepfake Detection Research</li>
+          <li>MIT-IBM Watson AI Lab - Media Forensics</li>
+          <li>Partnership on AI - Deepfakes Initiative</li>
+          <li>UC Berkeley - Deepfake Detection Challenge</li>
+        </ul>
+
+        <p><strong>Media Literacy Resources:</strong></p>
+        <ul>
+          <li>First Draft News - Verification Handbook</li>
+          <li>NewsGuard - News Source Credibility Ratings</li>
+          <li>Poynter Institute - Fact-Checking Resources</li>
+          <li>Mozilla Foundation - Media Literacy</li>
+        </ul>
+
+        <div class="highlight-box">
+          💡 <strong>Tip:</strong> Always approach online media critically. Combining AI tools with human judgment creates the strongest defense against deepfakes and misinformation.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align: center; margin-top: 4rem; padding-top: 2rem; border-top: 1px solid rgba(99, 102, 241, 0.2);">
+    <a href="/analyze" style="
+      display: inline-block;
+      background: linear-gradient(135deg, #818cf8 0%, #06b6d4 100%);
+      color: white;
+      padding: 12px 32px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 700;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+    "
+    onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(99, 102, 241, 0.4)';"
+    onmouseout="this.style.transform='none'; this.style.boxShadow='0 4px 15px rgba(99, 102, 241, 0.3)';">
+      <i class="fas fa-arrow-right"></i> Start Analyzing Now
+    </a>
+  </div>
+</div>
+{% endblock %}

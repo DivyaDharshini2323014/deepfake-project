@@ -1,35 +1,282 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Result</title>
-    <link rel="stylesheet" href="/static/css/style.css">
-  </head>
-  <body>
-    {% extends 'layout.html' %}
+{% extends 'layout.html' %}
 
-    {% block content %}
-    <div class="container">
-      <h1>Analysis Result</h1>
-      <div class="meta dark">
-        <div><span class="meta-key">Prediction:</span> <span class="meta-val">{{ label }}</span></div>
-        <div><span class="meta-key">Confidence:</span> <span class="meta-val">{{ score }}</span></div>
-        {% if frame_index is defined %}
-        <div><span class="meta-key">Frame:</span> <span class="meta-val">{{ frame_index }}</span></div>
-        {% endif %}
+{% block title %}Analysis Result - DeepfakeDetect{% endblock %}
+
+{% block content %}
+<style>
+  .result-wrapper { max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
+
+  .result-container {
+    background: linear-gradient(135deg, rgba(26, 38, 82, 0.9) 0%, rgba(32, 46, 94, 0.8) 100%);
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    border-radius: 16px;
+    padding: 2.5rem;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(10px);
+  }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 2px solid rgba(99, 102, 241, 0.2);
+  }
+
+  .result-icon {
+    font-size: 4rem;
+    text-align: center;
+    min-width: 100px;
+  }
+
+  .result-details h1 {
+    margin: 0 0 0.5rem 0;
+    font-size: 2rem;
+    background: linear-gradient(135deg, #818cf8 0%, #06b6d4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .result-details p {
+    margin: 0;
+    color: #a0a9c9;
+    font-size: 1.05rem;
+  }
+
+  .confidence-section {
+    background: rgba(99, 102, 241, 0.1);
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    padding: 1.5rem;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+    backdrop-filter: blur(10px);
+  }
+
+  .confidence-label {
+    color: #c0c9d6;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    font-size: 0.95rem;
+  }
+
+  .confidence-bar {
+    width: 100%;
+    height: 2.5rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .confidence-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ef4444, #f59e0b);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 700;
+    font-size: 1rem;
+    transition: width 0.3s ease;
+  }
+
+  .confidence-fill.real {
+    background: linear-gradient(90deg, #10b981, #059669);
+  }
+
+  .result-image {
+    text-align: center;
+    margin: 2rem 0;
+  }
+
+  .result-image img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 12px;
+    max-height: 500px;
+    border: 2px solid rgba(99, 102, 241, 0.2);
+    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.2);
+  }
+
+  .explanation-section {
+    background: rgba(99, 102, 241, 0.1);
+    border-left: 4px solid #818cf8;
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin: 2rem 0;
+    color: #c0c9d6;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    font-size: 0.95rem;
+  }
+
+  .disclaimer {
+    font-size: 0.9rem;
+    color: #fcd34d;
+    background: rgba(245, 158, 11, 0.1);
+    border-left: 4px solid #f59e0b;
+    padding: 1rem;
+    border-radius: 8px;
+    margin: 2rem 0;
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 700;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    transition: all 0.3s ease;
+    font-size: 1rem;
+  }
+
+  .btn.primary {
+    background: linear-gradient(135deg, #818cf8 0%, #06b6d4 100%);
+    color: white;
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+  }
+
+  .btn.primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+  }
+
+  .btn.secondary {
+    background: rgba(255, 255, 255, 0.1);
+    color: #e6eef8;
+    border: 1px solid rgba(99, 102, 241, 0.2);
+  }
+
+  .btn.secondary:hover {
+    background: rgba(99, 102, 241, 0.2);
+  }
+
+  .meta-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin: 2rem 0;
+  }
+
+  .meta-item {
+    background: rgba(99, 102, 241, 0.05);
+    border: 1px solid rgba(99, 102, 241, 0.15);
+    padding: 1rem;
+    border-radius: 8px;
+  }
+
+  .meta-key {
+    color: #8892b0;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .meta-value {
+    color: #e6eef8;
+    font-weight: 700;
+    font-size: 1.25rem;
+    margin-top: 0.5rem;
+  }
+
+  @media (max-width: 768px) {
+    .result-wrapper { padding: 1rem; }
+    .result-container { padding: 1.5rem; }
+    .result-header { flex-direction: column; text-align: center; }
+    .result-details h1 { font-size: 1.5rem; }
+    .action-buttons { flex-direction: column; }
+    .btn { width: 100%; justify-content: center; }
+    .meta-row { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="result-wrapper">
+  <div class="result-container">
+    <div class="result-header">
+      <div class="result-icon">
+        {% if label == 'Fake' %}🔴{% elif label == 'Real' %}✅{% else %}❓{% endif %}
       </div>
-      {% if explanation is defined %}
-      <div class="explanation">
-        <strong>Explanation:</strong> {{ explanation }}
+      <div class="result-details">
+        <h1>{{ label.upper() }}</h1>
+        <p>
+          {% if label == 'Fake' %}
+            <i class="fas fa-exclamation-triangle"></i> Deepfake Detected
+          {% elif label == 'Real' %}
+            <i class="fas fa-check-circle"></i> Authentic Content
+          {% else %}
+            <i class="fas fa-question-circle"></i> Unable to Determine
+          {% endif %}
+        </p>
       </div>
-      {% endif %}
-      <p class="disclaimer">Predictions are provided by an AI model and may be incorrect; use them for guidance only.</p>
-      <div class="result-img">
-        <img src="{{ image_url }}" alt="result" />
-      </div>
-      <p class="actions"><a class="btn-link" href="/analyze">Analyze another</a></p>
     </div>
-    {% endblock %}
-  </body>
-</html>
+
+    <div class="meta-row">
+      <div class="meta-item">
+        <div class="meta-key">Classification</div>
+        <div class="meta-value">{{ label }}</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-key">Confidence</div>
+        <div class="meta-value">{{ (score * 100) | int }}%</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-key">Status</div>
+        <div class="meta-value">
+          {% if label == 'Fake' %}<span style="color: #fecaca;">FAKE</span>{% elif label == 'Real' %}<span style="color: #a7f3d0;">AUTHENTIC</span>{% else %}<span style="color: #fcd34d;">UNCERTAIN</span>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="confidence-section">
+      <div class="confidence-label">📊 Confidence Score</div>
+      <div class="confidence-bar">
+        <div class="confidence-fill {% if label == 'Real' %}real{% endif %}" style="width: {{ score * 100 }}%">{{ (score * 100) | int }}%</div>
+      </div>
+    </div>
+
+    {% if image_url %}
+    <div class="result-image">
+      <img src="{{ image_url }}" alt="Analysis Overlay">
+      <p style="color: #8892b0; font-size: 0.9rem; margin-top: 1rem; margin-bottom: 0;">Analysis Visualization (Saliency Map)</p>
+    </div>
+    {% endif %}
+
+    {% if explanation %}
+    <div class="explanation-section">
+      <strong style="color: #818cf8; display: block; margin-bottom: 0.75rem;">📋 Analysis Details:</strong>
+      {{ explanation }}
+    </div>
+    {% endif %}
+
+    <div class="disclaimer">
+      <i class="fas fa-shield-alt"></i> <strong>Important Disclaimer:</strong> This AI-powered analysis is for informational purposes. Always verify critical decisions using multiple experts and sources.
+    </div>
+
+    <div class="action-buttons">
+      <a href="/analyze" class="btn primary">
+        <i class="fas fa-arrow-right"></i> Analyze Another File
+      </a>
+      <a href="/about" class="btn secondary">
+        <i class="fas fa-info-circle"></i> View History
+      </a>
+      <a href="/" class="btn secondary">
+        <i class="fas fa-home"></i> Back to Home
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

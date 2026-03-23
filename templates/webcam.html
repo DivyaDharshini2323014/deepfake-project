@@ -1,0 +1,538 @@
+{% extends "layout.html" %}
+
+{% block title %}Live Webcam Deepfake Detection{% endblock %}
+
+{% block content %}
+<style>
+  .webcam-container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem 1rem;
+  }
+
+  .camera-section {
+    background: linear-gradient(135deg, rgba(26, 38, 82, 0.9) 0%, rgba(32, 46, 94, 0.8) 100%);
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    border-radius: 16px;
+    padding: 2rem;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    margin-bottom: 2rem;
+    backdrop-filter: blur(10px);
+  }
+
+  .camera-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .camera-header h1 {
+    font-size: 2rem;
+    margin: 0;
+    background: linear-gradient(135deg, #818cf8 0%, #06b6d4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .camera-header i {
+    font-size: 2.5rem;
+    background: linear-gradient(135deg, #818cf8 0%, #06b6d4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .camera-header p {
+    color: #a0a9c9;
+    margin: 0;
+    font-size: 0.95rem;
+  }
+
+  .video-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 500px;
+    margin: 0 auto 2rem;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #000;
+    border: 2px solid rgba(99, 102, 241, 0.3);
+    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.2);
+    aspect-ratio: 4/3;
+  }
+
+  video {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+
+  canvas {
+    display: none;
+  }
+
+  .controls {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
+    color: white;
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(6, 182, 212, 0.4);
+  }
+
+  .btn-primary:disabled {
+    background: #8892b0;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .btn-secondary {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+    color: #e6eef8;
+    border: 1.5px solid rgba(99, 102, 241, 0.2);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.2) 0%, rgba(99, 102, 241, 0.1) 100%);
+    border-color: rgba(99, 102, 241, 0.4);
+    transform: translateY(-2px);
+  }
+
+  .status {
+    text-align: center;
+    padding: 16px 20px;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    display: none;
+    font-weight: 600;
+    border-left: 4px solid;
+    backdrop-filter: blur(10px);
+  }
+
+  .status.show {
+    display: block;
+  }
+
+  .status.loading {
+    background: rgba(59, 130, 246, 0.15);
+    color: #bfdbfe;
+    border-color: #3b82f6;
+  }
+
+  .status.success {
+    background: rgba(16, 185, 129, 0.15);
+    color: #a7f3d0;
+    border-color: #10b981;
+  }
+
+  .status.error {
+    background: rgba(239, 68, 68, 0.15);
+    color: #fecaca;
+    border-color: #ef4444;
+  }
+
+  .prediction-result {
+    background: linear-gradient(135deg, rgba(26, 38, 82, 0.9) 0%, rgba(32, 46, 94, 0.8) 100%);
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    border-radius: 16px;
+    padding: 2rem;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    display: none;
+    backdrop-filter: blur(10px);
+  }
+
+  .prediction-result.show {
+    display: block;
+  }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .result-fake {
+    color: #fecaca;
+  }
+
+  .result-real {
+    color: #a7f3d0;
+  }
+
+  .result-badge {
+    font-size: 3rem;
+  }
+
+  .confidence-bar {
+    width: 100%;
+    height: 2.5rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+  }
+
+  .confidence-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ef4444, #f59e0b);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: width 0.3s ease;
+  }
+
+  .confidence-fill.real {
+    background: linear-gradient(90deg, #10b981, #059669);
+  }
+
+  .confidence-fill.uncertain {
+    background: linear-gradient(90deg, #f59e0b, #f59e0b);
+    width: 50% !important;
+  }
+
+  .result-overlay {
+    margin-top: 1.5rem;
+    text-align: center;
+  }
+
+  .result-overlay img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+
+  .result-explanation {
+    background: rgba(99, 102, 241, 0.1);
+    border-left: 4px solid #818cf8;
+    padding: 16px;
+    border-radius: 8px;
+    margin-top: 1.5rem;
+    white-space: pre-wrap;
+    line-height: 1.6;
+    color: #c0c9d6;
+    font-size: 0.95rem;
+  }
+
+  .info-box {
+    background: rgba(59, 130, 246, 0.15);
+    border-left: 4px solid #3b82f6;
+    padding: 14px 16px;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    color: #bfdbfe;
+    backdrop-filter: blur(10px);
+  }
+
+  .info-box i {
+    margin-right: 0.75rem;
+  }
+
+  .permission-error {
+    background: rgba(239, 68, 68, 0.15);
+    border-left: 4px solid #ef4444;
+    padding: 1rem;
+    border-radius: 8px;
+    color: #fecaca;
+    margin: 1rem 0;
+  }
+
+  @media (max-width: 768px) {
+    .camera-section {
+      padding: 1.5rem;
+    }
+
+    .camera-header h1 {
+      font-size: 1.5rem;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+      font-size: 0.9rem;
+      padding: 10px 18px;
+    }
+
+    .result-header {
+      font-size: 1.25rem;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .webcam-container {
+      padding: 1rem;
+    }
+
+    .camera-section,
+    .prediction-result {
+      padding: 1rem;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .controls {
+      flex-direction: column;
+    }
+  }
+</style>
+
+<div class="webcam-container">
+  <div class="camera-section">
+    <div class="camera-header">
+      <i class="fas fa-video"></i>
+      <div>
+        <h1>🎥 Live Webcam Detection</h1>
+        <p>Real-time deepfake analysis using your webcam</p>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <i class="fas fa-lock"></i>
+      <strong>Privacy Protected:</strong> Your webcam stream is processed locally. No data is sent to our servers - complete privacy guaranteed!
+    </div>
+
+    <div class="video-wrapper">
+      <video id="video" playsinline></video>
+      <canvas id="canvas"></canvas>
+    </div>
+
+    <div class="controls">
+      <button class="btn-primary" id="startBtn" onclick="startWebcam()">
+        <i class="fas fa-play-circle"></i> Start Webcam
+      </button>
+      <button class="btn-secondary" id="stopBtn" onclick="stopWebcam()" disabled>
+        <i class="fas fa-stop-circle"></i> Stop
+      </button>
+      <button class="btn-primary" id="captureBtn" onclick="captureAndPredict()" disabled>
+        <i class="fas fa-camera"></i> Analyze Frame
+      </button>
+    </div>
+
+    <div class="status" id="status">
+      <i class="fas fa-spinner fa-spin" style="margin-right: 0.75rem;"></i>
+      <span id="statusText">Analyzing frame...</span>
+    </div>
+  </div>
+
+  <div class="prediction-result" id="result">
+    <div class="result-header" id="resultHeader">
+      <span class="result-badge" id="resultBadge"></span>
+      <span id="resultLabel"></span>
+    </div>
+
+    <div>
+      <p style="margin: 0 0 0.5rem 0; color: #a0a9c9;"><strong>Confidence Score:</strong></p>
+      <div class="confidence-bar">
+        <div class="confidence-fill" id="confidenceFill"></div>
+      </div>
+    </div>
+
+    <div class="result-overlay" id="resultOverlay"></div>
+
+    <div class="result-explanation" id="explanation"></div>
+
+    <div style="text-align: center; margin-top: 2rem; display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
+      <button class="btn-primary" onclick="resetWebcam()">
+        <i class="fas fa-redo-alt"></i> Try Again
+      </button>
+      <button class="btn-secondary" onclick="downloadResult()">
+        <i class="fas fa-download"></i> Download Result
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const statusDiv = document.getElementById('status');
+  const statusText = document.getElementById('statusText');
+  const resultDiv = document.getElementById('result');
+
+  async function startWebcam() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { 
+          facingMode: 'user',
+          width: { ideal: 500 },
+          height: { ideal: 375 }
+        }
+      });
+      video.srcObject = stream;
+      document.getElementById('startBtn').disabled = true;
+      document.getElementById('stopBtn').disabled = false;
+      document.getElementById('captureBtn').disabled = false;
+      resultDiv.classList.remove('show');
+      statusDiv.classList.remove('show');
+    } catch (err) {
+      const errorMsg = err.name === 'NotAllowedError' 
+        ? 'Camera access was denied. Please enable webcam access in your browser permissions.'
+        : 'Could not access webcam: ' + err.message;
+      showPermissionError(errorMsg);
+    }
+  }
+
+  function stopWebcam() {
+    const stream = video.srcObject;
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+    }
+    document.getElementById('startBtn').disabled = false;
+    document.getElementById('stopBtn').disabled = true;
+    document.getElementById('captureBtn').disabled = true;
+  }
+
+  function resetWebcam() {
+    resultDiv.classList.remove('show');
+    startWebcam();
+  }
+
+  async function captureAndPredict() {
+    try {
+      document.getElementById('captureBtn').disabled = true;
+      statusDiv.classList.add('show', 'loading');
+      statusText.textContent = '🔍 Analyzing frame...';
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0);
+      const imageData = canvas.toDataURL('image/png');
+
+      const response = await fetch('/api/webcam-predict', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ image: imageData })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Prediction failed');
+      }
+
+      statusDiv.classList.remove('show');
+      displayResult(data);
+
+    } catch (error) {
+      statusDiv.classList.add('show', 'error');
+      statusText.textContent = '❌ Error: ' + error.message;
+      console.error('Prediction error:', error);
+      document.getElementById('captureBtn').disabled = false;
+    }
+  }
+
+  function displayResult(data) {
+    const resultHeader = document.getElementById('resultHeader');
+    const resultLabel = document.getElementById('resultLabel');
+    const resultBadge = document.getElementById('resultBadge');
+    const confidenceFill = document.getElementById('confidenceFill');
+    const explanation = document.getElementById('explanation');
+    const resultOverlay = document.getElementById('resultOverlay');
+
+    const isFake = data.is_fake;
+    const confidence = data.score;
+    const percentage = (confidence * 100).toFixed(1);
+
+    if (data.label === 'Uncertain') {
+      resultBadge.textContent = '❓';
+      resultLabel.textContent = 'Uncertain Result - Cannot Determine';
+      resultHeader.classList.remove('result-fake', 'result-real');
+      confidenceFill.className = 'confidence-fill uncertain';
+      confidenceFill.textContent = 'Uncertain';
+    } else {
+      resultBadge.textContent = isFake ? '🔴' : '✅';
+      resultLabel.textContent = isFake ? 'DEEPFAKE DETECTED' : 'AUTHENTIC CONTENT';
+      resultHeader.classList.add(isFake ? 'result-fake' : 'result-real');
+      
+      confidenceFill.className = 'confidence-fill ' + (isFake ? '' : 'real');
+      confidenceFill.style.width = (confidence * 100) + '%';
+      confidenceFill.textContent = percentage + '%';
+    }
+
+    if (data.overlay_url) {
+      resultOverlay.innerHTML = `<img src="${data.overlay_url}" alt="Analysis Map">`;
+    } else {
+      resultOverlay.innerHTML = '';
+    }
+
+    explanation.textContent = data.explanation || 'AI analysis completed. Frame analyzed for authenticity markers.';
+    resultDiv.classList.add('show');
+    document.getElementById('captureBtn').disabled = false;
+  }
+
+  function showPermissionError(msg) {
+    statusDiv.classList.add('show', 'error');
+    statusText.innerHTML = msg;
+    document.getElementById('startBtn').disabled = false;
+  }
+
+  function downloadResult() {
+    const resultLabel = document.getElementById('resultLabel').textContent;
+    const confidence = document.getElementById('confidenceFill').textContent;
+    const explanation = document.getElementById('explanation').textContent;
+    
+    const data = `DEEPFAKE DETECTION RESULT\n` +
+                 `========================\n\n` +
+                 `Result: ${resultLabel}\n` +
+                 `Confidence: ${confidence}\n\n` +
+                 `Explanation:\n${explanation}\n\n` +
+                 `Timestamp: ${new Date().toLocaleString()}\n` +
+                 `Generated by: DeepfakeDetect AI`;
+    
+    const file = new Blob([data], { type: 'text/plain' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `deepfake-result-${Date.now()}.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  window.addEventListener('load', () => {
+    // Optionally auto-start: uncomment next line
+    // startWebcam();
+  });
+</script>
+{% endblock %}

@@ -1,21 +1,308 @@
 {% extends 'layout.html' %}
 
+{% block title %}Contact Us - DeepfakeDetect{% endblock %}
+
 {% block content %}
+<style>
+  .contact-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  .contact-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .contact-card {
+    background: linear-gradient(135deg, rgba(26, 38, 82, 0.8) 0%, rgba(32, 46, 94, 0.6) 100%);
+    border: 1px solid rgba(99, 102, 241, 0.15);
+    border-radius: 12px;
+    padding: 1.5rem;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  }
+
+  .contact-card h3 {
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+    color: #818cf8;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .contact-card p {
+    margin: 0;
+    color: #a0a9c9;
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  .contact-card a {
+    color: #06b6d4;
+    font-weight: 600;
+    transition: all 0.3s ease;
+  }
+
+  .contact-card a:hover {
+    color: #818cf8;
+    text-decoration: underline;
+  }
+
+  .contact-form-card {
+    background: linear-gradient(135deg, rgba(26, 38, 82, 0.9) 0%, rgba(32, 46, 94, 0.8) 100%);
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    border-radius: 12px;
+    padding: 2rem;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  }
+
+  .contact-form-card h2 {
+    margin-top: 0;
+    margin-bottom: 1.5rem;
+  }
+
+  .form-group {
+    margin-bottom: 1.5rem;
+  }
+
+  .form-group label {
+    display: block;
+    color: #c0c9d6;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  .form-group input,
+  .form-group textarea {
+    width: 100%;
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1.5px solid rgba(99, 102, 241, 0.2);
+    color: #e6eef8;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-family: inherit;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+  }
+
+  .form-group input:focus,
+  .form-group textarea:focus {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: #818cf8;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+  }
+
+  .form-group textarea {
+    resize: vertical;
+    min-height: 150px;
+    font-family: inherit;
+  }
+
+  .form-hint {
+    font-size: 0.85rem;
+    color: #8892b0;
+    margin-top: 0.25rem;
+  }
+
+  .submit-btn {
+    width: 100%;
+    padding: 14px 24px;
+    background: linear-gradient(135deg, #818cf8 0%, #06b6d4 100%);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .submit-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+  }
+
+  .submit-btn:active {
+    transform: translateY(0);
+  }
+
+  .form-disclaimer {
+    background: rgba(245, 158, 11, 0.1);
+    border-left: 3px solid #f59e0b;
+    padding: 12px 14px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    color: #fcd34d;
+    margin-top: 1.5rem;
+  }
+
+  .response-time {
+    color: #a0a9c9;
+    font-size: 0.9rem;
+    margin-top: 1rem;
+    padding: 10px;
+    background: rgba(99, 102, 241, 0.05);
+    border-radius: 6px;
+    text-align: center;
+  }
+
+  @media (max-width: 768px) {
+    .contact-wrapper {
+      grid-template-columns: 1fr;
+    }
+
+    .contact-form-card {
+      padding: 1.5rem;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .contact-form-card {
+      padding: 1rem;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      font-size: 16px;
+    }
+  }
+</style>
+
 <div class="container">
-  <h1>Contact Us</h1>
-  <div class="card" style="max-width:640px; margin:0 auto;">
-    <form action="/contact" method="post">
-      <label class="file-label">Name</label>
-      <input type="text" name="name" required>
+  <h1>📧 Get In Touch</h1>
+  <p style="text-align: center; color: #a0a9c9; margin: 1rem 0 2rem 0;">
+    Have questions or feedback about DeepfakeDetect? We'd love to hear from you!
+  </p>
+
+  <div class="contact-wrapper">
+    <!-- Contact Information -->
+    <div class="contact-info">
+      <div class="contact-card">
+        <h3>
+          <i class="fas fa-envelope" style="color: #06b6d4;"></i>
+          Email
+        </h3>
+        <p>
+          Questions about the system? Send us an email and we'll respond within 24 hours.
+        </p>
+        <p>
+          <a href="mailto:support@deepfakedetect.ai">support@deepfakedetect.ai</a>
+        </p>
+      </div>
+
+      <div class="contact-card">
+        <h3>
+          <i class="fas fa-comments" style="color: #818cf8;"></i>
+          Feedback
+        </h3>
+        <p>
+          We value your feedback and suggestions to improve DeepfakeDetect. Tell us what you think!
+        </p>
+      </div>
+
+      <div class="contact-card">
+        <h3>
+          <i class="fas fa-lightbulb" style="color: #f59e0b;"></i>
+          Feature Requests
+        </h3>
+        <p>
+          Have an idea for a new feature? We're always looking for ways to make deepfake detection better.
+        </p>
+      </div>
+
+      <div class="contact-card">
+        <h3>
+          <i class="fas fa-shield-alt" style="color: #10b981;"></i>
+          Report Issues
+        </h3>
+        <p>
+          Found a bug or security concern? Please report it immediately so we can fix it.
+        </p>
+      </div>
+    </div>
+
+    <!-- Contact Form -->
+    <div class="contact-form-card">
+      <h2>Send us a Message</h2>
       
-      <label class="file-label">Email</label>
-      <input type="email" name="email" required>
-      
-      <label class="file-label">Message</label>
-      <textarea name="message" rows="8" required></textarea>
-      
-      <button type="submit" style="margin-top:12px;">Send Message</button>
-    </form>
+      <form action="/contact" method="POST">
+        <div class="form-group">
+          <label for="name">👤 Full Name</label>
+          <input 
+            type="text" 
+            id="name"
+            name="name" 
+            placeholder="Your full name"
+            required
+            maxlength="100"
+          >
+          <div class="form-hint">Required field</div>
+        </div>
+
+        <div class="form-group">
+          <label for="email">📬 Email Address</label>
+          <input 
+            type="email" 
+            id="email"
+            name="email" 
+            placeholder="your.email@example.com"
+            required
+            maxlength="100"
+          >
+          <div class="form-hint">We'll use this to respond to you</div>
+        </div>
+
+        <div class="form-group">
+          <label for="subject" style="display: none;">Subject</label>
+          <select name="subject" id="subject" style="display: none;">
+            <option value="general">General Inquiry</option>
+            <option value="feedback">Feedback</option>
+            <option value="bug">Bug Report</option>
+            <option value="feature">Feature Request</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="message">💬 Message</label>
+          <textarea 
+            id="message"
+            name="message" 
+            placeholder="Tell us what's on your mind... (minimum 10 characters)"
+            required
+            minlength="10"
+            maxlength="2000"
+          ></textarea>
+          <div class="form-hint">Please provide as much detail as possible</div>
+        </div>
+
+        <button type="submit" class="submit-btn">
+          <i class="fas fa-paper-plane"></i> Send Message
+        </button>
+
+        <div class="form-disclaimer">
+          <strong>⚠️ Note:</strong> Please review our <a href="/about" style="color: #fcd34d; text-decoration: underline;">Privacy Policy</a> before submitting personal information.
+        </div>
+
+        <div class="response-time">
+          ⏱️ Typical response time: 24 hours
+        </div>
+      </form>
+    </div>
   </div>
 </div>
+
 {% endblock %}

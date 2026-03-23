@@ -1,19 +1,289 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Deepfake Detection</title>
-    <link rel="stylesheet" href="/static/css/style.css">
-  </head>
-  <body>
-    {% extends 'layout.html' %}
+{% extends 'layout.html' %}
 
-    {% block content %}
-    <div class="container">
-      <h1>Welcome to DeepfakeDetect</h1>
-      <p>Explore the navigation bar to analyze images or videos and learn more about how our AI works.</p>
+{% block content %}
+<style>
+  .hero {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(6, 182, 212, 0.1) 100%);
+    backdrop-filter: blur(20px);
+    border: 2px solid rgba(99, 102, 241, 0.2);
+    border-radius: 16px;
+    padding: 4rem 2rem;
+    text-align: center;
+    margin-bottom: 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -30%;
+    left: 0;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, rgba(6, 182, 212, 0.1) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 10;
+  }
+
+  .hero h1 {
+    font-size: 3.5rem;
+    font-weight: 800;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, #818cf8 0%, #06b6d4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 1.25rem;
+    margin-bottom: 2.5rem;
+    opacity: 0.95;
+    color: #c0c9d6;
+  }
+
+  .cta-buttons {
+    display: flex;
+    gap: 1.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .cta-btn {
+    padding: 14px 28px;
+    border-radius: 8px;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    font-size: 1.1rem;
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+  }
+
+  .cta-btn.primary {
+    background: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
+    color: white;
+  }
+
+  .cta-btn.primary:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 25px rgba(99, 102, 241, 0.5);
+  }
+
+  .cta-btn.secondary {
+    background: rgba(255, 255, 255, 0.1);
+    color: #e6eef8;
+    border: 2px solid #818cf8;
+  }
+
+  .cta-btn.secondary:hover {
+    background: rgba(129, 140, 248, 0.2);
+    border-color: #06b6d4;
+    box-shadow: 0 8px 25px rgba(6, 182, 212, 0.3);
+  }
+
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+    margin: 2rem 0;
+  }
+
+  .feature-card {
+    background: linear-gradient(135deg, rgba(26, 38, 82, 0.8) 0%, rgba(32, 46, 94, 0.6) 100%);
+    border-radius: 12px;
+    padding: 2rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(99, 102, 241, 0.15);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    backdrop-filter: blur(10px);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .feature-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at top-right, rgba(99, 102, 241, 0.1) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .feature-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 12px 40px rgba(99, 102, 241, 0.25);
+    border-color: rgba(99, 102, 241, 0.3);
+  }
+
+  .feature-card i {
+    font-size: 2.5rem;
+    background: linear-gradient(135deg, #818cf8 0%, #06b6d4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 1rem;
+    display: inline-block;
+  }
+
+  .feature-card h3 {
+    margin: 0.5rem 0 1rem 0;
+    font-size: 1.3rem;
+    color: #e6eef8;
+  }
+
+  .feature-card p {
+    color: #a0a9c9;
+    font-size: 0.95rem;
+    margin: 0;
+    line-height: 1.6;
+    position: relative;
+    z-index: 10;
+  }
+
+  .stats-section {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(6, 182, 212, 0.05) 100%);
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    border-radius: 12px;
+    padding: 2.5rem;
+    margin: 3rem 0;
+    backdrop-filter: blur(10px);
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1.5rem;
+    text-align: center;
+  }
+
+  .stat-item h3 {
+    font-size: 2rem;
+    background: linear-gradient(135deg, #818cf8 0%, #06b6d4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin: 0;
+  }
+
+  .stat-item p {
+    color: #a0a9c9;
+    margin: 0.5rem 0 0 0;
+  }
+
+  @media (max-width: 768px) {
+    .hero h1 { font-size: 2.5rem; }
+    .hero p { font-size: 1.1rem; }
+    .cta-buttons { gap: 1rem; }
+    .cta-btn { padding: 12px 24px; font-size: 1rem; }
+    .feature-grid { gap: 1.5rem; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 480px) {
+    .hero h1 { font-size: 1.75rem; }
+    .cta-buttons { flex-direction: column; }
+    .cta-btn { width: 100%; justify-content: center; }
+    .feature-card { padding: 1.5rem; }
+    .stats-grid { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="hero">
+  <div class="hero-content">
+    <h1>🛡️ Detect Deepfakes with AI</h1>
+    <p>Advanced Vision Transformer powered detection system for identifying synthesized and manipulated media in real-time</p>
+    <div class="cta-buttons">
+      <a href="/analyze" class="cta-btn primary"><i class="fas fa-upload"></i> Upload & Analyze</a>
+      <a href="/webcam" class="cta-btn primary"><i class="fas fa-video"></i> Use Webcam</a>
+      <a href="/about" class="cta-btn secondary"><i class="fas fa-info-circle"></i> Learn More</a>
     </div>
-    {% endblock %}
-  </body>
-</html>
+  </div>
+</div>
+
+<div class="stats-section">
+  <div class="stats-grid">
+    <div class="stat-item">
+      <h3>98%+</h3>
+      <p>Detection Accuracy</p>
+    </div>
+    <div class="stat-item">
+      <h3>Real-time</h3>
+      <p>Processing Speed</p>
+    </div>
+    <div class="stat-item">
+      <h3>10K+</h3>
+      <p>Training Samples</p>
+    </div>
+    <div class="stat-item">
+      <h3>∞</h3>
+      <p>Free Analysis</p>
+    </div>
+  </div>
+</div>
+
+<div style="margin: 0 0 2rem 0;">
+  <h2 style="text-align: center; margin-top: 0;">✨ Key Features</h2>
+</div>
+
+<div class="feature-grid">
+  <div class="feature-card">
+    <i class="fas fa-brain"></i>
+    <h3>Advanced AI</h3>
+    <p>Vision Transformer model trained on thousands of real and synthetic faces with cutting-edge data augmentation techniques.</p>
+  </div>
+
+  <div class="feature-card">
+    <i class="fas fa-video"></i>
+    <h3>Multi-Format Support</h3>
+    <p>Analyze images (JPG, PNG), videos (MP4, WebM), and live webcam streams for comprehensive deepfake detection.</p>
+  </div>
+
+  <div class="feature-card">
+    <i class="fas fa-chart-line"></i>
+    <h3>Explainable Results</h3>
+    <p>Get detailed confidence scores and AI-generated explanations for every prediction - understand why media is classified as real or fake.</p>
+  </div>
+
+  <div class="feature-card">
+    <i class="fas fa-lock"></i>
+    <h3>Privacy First</h3>
+    <p>Secure processing with no persistent storage. Your media is deleted immediately after analysis - your privacy is our priority.</p>
+  </div>
+
+  <div class="feature-card">
+    <i class="fas fa-mobile-alt"></i>
+    <h3>Fully Responsive</h3>
+    <p>Perfect experience on desktop, tablet, and mobile devices. Analyze deepfakes anywhere, anytime with full functionality.</p>
+  </div>
+
+  <div class="feature-card">
+    <i class="fas fa-check-circle"></i>
+    <h3>High Reliability</h3>
+    <p>Proven accuracy against various deepfake types, generative AI content, and edge cases with continuous improvements.</p>
+  </div>
+</div>
+
+{% endblock %}

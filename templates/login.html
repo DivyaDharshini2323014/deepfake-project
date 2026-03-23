@@ -1,15 +1,191 @@
 {% extends 'layout.html' %}
 
+{% block title %}Login - DeepfakeDetect{% endblock %}
+
 {% block content %}
-<div class="container">
-  <h1>Login</h1>
-  <div class="card" style="max-width:420px;">
-    <form action="/login" method="post">
-      <label class="file-label">Username</label>
-      <input type="text" name="username" placeholder="Your name" required>
-      <label class="file-label">(Demo only) No password required</label>
-      <button type="submit">Login</button>
+<style>
+  .login-container {
+    min-height: calc(100vh - 100px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .login-card {
+    background: linear-gradient(135deg, rgba(26, 38, 82, 0.9) 0%, rgba(32, 46, 94, 0.8) 100%);
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    border-radius: 16px;
+    padding: 3rem;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .login-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .login-header h1 {
+    margin: 0 0 0.5rem 0;
+    font-size: 2rem;
+    background: linear-gradient(135deg, #818cf8 0%, #06b6d4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .login-header p {
+    color: #a0a9c9;
+    margin: 0;
+  }
+
+  .login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-top: 2rem;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .form-group label {
+    color: #c0c9d6;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .form-group input {
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1.5px solid rgba(99, 102, 241, 0.2);
+    color: #e6eef8;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+  }
+
+  .form-group input:focus {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: #818cf8;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+  }
+
+  .form-group input::placeholder {
+    color: #8892b0;
+  }
+
+  .login-note {
+    background: rgba(99, 102, 241, 0.1);
+    border-left: 3px solid #818cf8;
+    padding: 12px 14px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    color: #bfdbfe;
+    margin: 1rem 0;
+  }
+
+  .login-btn {
+    background: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+    margin-top: 1rem;
+  }
+
+  .login-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+  }
+
+  .login-btn:active {
+    transform: translateY(0);
+  }
+
+  .login-footer {
+    text-align: center;
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: 1px solid rgba(99, 102, 241, 0.15);
+  }
+
+  .login-footer p {
+    color: #a0a9c9;
+    margin: 0;
+    font-size: 0.9rem;
+  }
+
+  .login-footer a {
+    color: #818cf8;
+    text-decoration: none;
+    font-weight: 600;
+    transition: all 0.3s ease;
+  }
+
+  .login-footer a:hover {
+    color: #06b6d4;
+    text-decoration: underline;
+  }
+
+  @media (max-width: 480px) {
+    .login-card {
+      padding: 2rem;
+    }
+
+    .login-header h1 {
+      font-size: 1.75rem;
+    }
+  }
+</style>
+
+<div class="login-container">
+  <div class="login-card">
+    <div class="login-header">
+      <h1>👋 Welcome</h1>
+      <p>Quick login to continue</p>
+    </div>
+
+    <form method="POST" action="/login" class="login-form">
+      <div class="form-group">
+        <label for="username">📝 Username or Display Name</label>
+        <input 
+          type="text" 
+          id="username"
+          name="username" 
+          placeholder="Enter your name"
+          required
+          autocomplete="username"
+        >
+      </div>
+
+      <div class="login-note">
+        <strong>ℹ️ Demo Mode:</strong> No password required. Enter any username to access the system.
+      </div>
+
+      <button type="submit" class="login-btn">
+        <i class="fas fa-sign-in-alt"></i> Login Now
+      </button>
     </form>
+
+    <div class="login-footer">
+      <p>
+        New here? <a href="/about">Learn more</a> about this system
+      </p>
+    </div>
   </div>
 </div>
+
 {% endblock %}
